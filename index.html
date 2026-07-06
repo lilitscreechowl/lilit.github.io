@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Ghost Adventures — ESL Game</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html {
+            -webkit-text-size-adjust: 100%;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            overscroll-behavior: none;
+        }
+        body {
+            background-color: #faf8f5;
+            color: #2d251f;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        .game-container {
+            width: 100%;
+            min-height: 100dvh;
+            padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+            display: flex;
+            flex-direction: column;
+            background-color: #faf8f5;
+        }
+        .progress-container {
+            margin-bottom: 1.5rem;
+            padding-top: 0.5rem;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #e5ddd5;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: #c17a4a;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .progress-fill {
+                transition: none;
+            }
+        }
+        .stage {
+            display: none;
+            flex: 1;
+            width: 100%;
+            min-height: 100dvh;
+            flex-direction: column;
+        }
+        .stage.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* === STAGE 1 === */
+        .stage-1.active {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .item {
+            background-color: #efe9e1;
+            border: 2px solid #d8cfca;
+            border-radius: 8px;
+            padding: 0.75rem;
+            text-align: center;
+            cursor: grab;
+            user-select: none;
+            transition: opacity 0.2s, transform 0.2s, border-color 0.2s;
+            touch-action: none;
+            position: relative;
+        }
+        .item:active {
+            cursor: grabbing;
+        }
+        .item.selected {
+            border-color: #c17a4a;
+            background-color: #fef7f2;
+            transform: scale(1.05);
+            box-shadow: 0 0 0 3px rgba(193, 122, 74, 0.15);
+        }
+        .item.placed {
+            opacity: 0.25;
+            pointer-events: none;
+            transform: scale(0.9);
+        }
+        .item.shake {
+            animation: shake 0.3s ease;
+        }
+        .item-emoji {
+            font-size: 2rem;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+        .item-text {
+            font-size: 0.875rem;
+            color: #2d251f;
+            font-weight: 500;
+        }
+        .baskets-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+            flex: 1;
+            margin-bottom: 1.5rem;
+        }
+        .basket {
+            background-color: #efe9e1;
+            border: 2px solid #d8cfca;
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
+            touch-action: manipulation;
+        }
+        .basket.highlight {
+            background-color: #fef7f2;
+            border-color: #c17a4a;
+            transform: scale(1.03);
+        }
+        .basket.error {
+            background-color: #ffe8e8;
+            border-color: #d14a47;
+            animation: shake 0.3s ease;
+        }
+        .basket.success {
+            background-color: #e8f4e8;
+            border-color: #5ba35b;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .basket.error {
+                animation: none;
+            }
+        }
+        .basket-emoji {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        .basket-label {
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: #2d251f;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-top: auto;
+        }
+        .next-btn {
+            background-color: #c17a4a;
+            color: #faf8f5;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, opacity 0.2s;
+            touch-action: manipulation;
+            min-height: 44px;
+            min-width: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .next-btn:hover:not(:disabled) {
+            background-color: #a96940;
+        }
+        .next-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .next-btn.hidden {
+            display: none !important;
+        }
+        .tap-hint {
+            font-size: 0.8rem;
+            color: #8a7a6a;
+            text-align: center;
+            margin-top: 0.5rem;
+        }
+
+        /* === STAGE 2 === */
+        .stage-2.active {
+            display: flex;
+            flex-direction: column;
+        }
+        .question-counter {
+            font-size: 0.875rem;
+            color: #8a7a6a;
+            margin-bottom: 1rem;
+        }
+        .ghost-display {
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            gap: 1rem;
+        }
+        .ghost {
+            width: 60px;
+            height: 60px;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            position: relative;
+        }
+        .ghost::before,
+        .ghost::after {
+            content: '';
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background-color: #2d251f;
+            border-radius: 50%;
+        }
+        .ghost::before {
+            top: 20px;
+            left: 12px;
+        }
+        .ghost::after {
+            top: 20px;
+            right: 12px;
+        }
+        .ghost-mouth {
+            position: absolute;
+            width: 16px;
+            height: 8px;
+            border: 2px solid #2d251f;
+            border-top: none;
+            border-radius: 0 0 16px 16px;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .question-text {
+            font-size: 1.1rem;
+            margin-bottom: 1.25rem;
+            color: #2d251f;
+            line-height: 1.6;
+        }
+        .answer-options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .option-btn {
+            background-color: #efe9e1;
+            border: 2px solid #d8cfca;
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            color: #2d251f;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+            text-align: left;
+            touch-action: manipulation;
+            min-height: 44px;
+        }
+        .option-btn:hover {
+            background-color: #e5ddd5;
+            border-color: #c17a4a;
+        }
+        .option-btn.correct {
+            background-color: #5ba35b;
+            color: #faf8f5;
+            border-color: #5ba35b;
+        }
+        .option-btn.incorrect {
+            background-color: #d14a47;
+            color: #faf8f5;
+            border-color: #d14a47;
+        }
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        /* === STAGE 3 === */
+        .stage-3.active {
+            display: flex;
+            flex-direction: column;
+        }
+        .typing-items {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .typing-item {
+            background-color: #efe9e1;
+            border: 2px solid #d8cfca;
+            border-radius: 8px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .typing-image {
+            width: 100%;
+            height: 120px;
+            background-color: #e5ddd5;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+        }
+        .typing-input-wrapper {
+            display: flex;
+            gap: 0.75rem;
+        }
+        .typing-input {
+            flex: 1;
+            padding: 0.75rem;
+            border: 2px solid #d8cfca;
+            border-radius: 6px;
+            font-size: 1rem;
+            color: #2d251f;
+            background-color: #faf8f5;
+            transition: border-color 0.2s;
+            min-height: 44px;
+        }
+        .typing-input:focus {
+            outline: none;
+            border-color: #c17a4a;
+        }
+        .typing-input.correct {
+            border-color: #5ba35b;
+            background-color: #f0f8f0;
+        }
+        .typing-input.incorrect {
+            border-color: #d14a47;
+            background-color: #fff0f0;
+        }
+        .check-btn {
+            background-color: #c17a4a;
+            color: #faf8f5;
+            border: none;
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            touch-action: manipulation;
+            min-height: 44px;
+            min-width: 44px;
+        }
+        .check-btn:hover {
+            background-color: #a96940;
+        }
+        .typing-status {
+            font-size: 0.875rem;
+            color: #8a7a6a;
+            min-height: 1.25rem;
+        }
+        .typing-status.correct {
+            color: #5ba35b;
+        }
+        .typing-status.incorrect {
+            color: #d14a47;
+        }
+
+        /* === FINAL === */
+        .stage-final.active {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        .final-content {
+            background-color: #efe9e1;
+            border-radius: 12px;
+            padding: 2rem 1.5rem;
+            max-width: 400px;
+            width: 100%;
+        }
+        .final-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: #2d251f;
+        }
+        .final-score {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #c17a4a;
+            margin-bottom: 0.5rem;
+        }
+        .final-stars {
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.25rem;
+        }
+        .final-message {
+            font-size: 1.1rem;
+            color: #2d251f;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+        .restart-btn {
+            background-color: #c17a4a;
+            color: #faf8f5;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            touch-action: manipulation;
+            min-height: 44px;
+        }
+        .restart-btn:hover {
+            background-color: #a96940;
+        }
+
+        @media (max-width: 600px) {
+            .game-container {
+                padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+            }
+            .items-grid {
+                grid-template-columns: repeat(auto-fit, minmax(75px, 1fr));
+                gap: 0.75rem;
+            }
+            .baskets-container {
+                grid-template-columns: 1fr;
+                gap: 0.75rem;
+            }
+            .basket {
+                min-height: 120px;
+            }
+            .item-emoji {
+                font-size: 1.5rem;
+            }
+            .basket-emoji {
+                font-size: 1.5rem;
+            }
+            .ghost {
+                width: 50px;
+                height: 50px;
+            }
+            .ghost::before,
+            .ghost::after {
+                width: 10px;
+                height: 10px;
+            }
+            .ghost::before {
+                top: 16px;
+                left: 10px;
+            }
+            .ghost::after {
+                top: 16px;
+                right: 10px;
+            }
+            .ghost-mouth {
+                width: 12px;
+                height: 6px;
+                bottom: 6px;
+            }
+            .typing-items {
+                grid-template-columns: 1fr;
+            }
+            .final-content {
+                padding: 1.5rem 1rem;
+            }
+            .final-title {
+                font-size: 1.5rem;
+            }
+            .final-score {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill"></div>
+            </div>
+        </div>
+
+        <!-- STAGE 1 -->
+        <div class="stage stage-1" data-stage="1">
+            <p class="tap-hint">👆 Нажми на предмет, потом на нужную корзину</p>
+            <div class="items-grid" id="itemsGrid"></div>
+            <div class="baskets-container" id="basketsContainer"></div>
+            <div class="controls">
+                <div></div>
+                <button class="next-btn hidden" id="nextBtn1">Дальше →</button>
+            </div>
+        </div>
+
+        <!-- STAGE 2 -->
+        <div class="stage stage-2" data-stage="2">
+            <div class="question-counter"><span id="questionNum">1</span> / 10</div>
+            <div class="ghost-display" id="ghostDisplay"></div>
+            <div class="question-text" id="questionText"></div>
+            <div class="answer-options" id="answerOptions"></div>
+            <div class="controls">
+                <div></div>
+                <button class="next-btn hidden" id="nextBtn2">Дальше →</button>
+            </div>
+        </div>
+
+        <!-- STAGE 3 -->
+        <div class="stage stage-3" data-stage="3">
+            <div class="typing-items" id="typingItems"></div>
+            <div class="controls">
+                <div></div>
+                <button class="next-btn" id="nextBtn3">Дальше →</button>
+            </div>
+        </div>
+
+        <!-- FINAL -->
+        <div class="stage stage-final" data-stage="final">
+            <div class="final-content">
+                <div class="final-title">Поздравляем!</div>
+                <div class="final-score" id="finalScore">0/29</div>
+                <div class="final-stars" id="finalStars"></div>
+                <div class="final-message" id="finalMessage"></div>
+                <button class="restart-btn" id="restartBtn">Начать сначала</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        // ── State ───────────────────────────────
+        var GS = {
+            s1ok: 0,
+            s2ok: 0,
+            s3ok: 0,
+            selectedIdx: null,
+            curQ: 0,
+            typingDone: {}
+        };
+
+        // ── Data ────────────────────────────────
+        var S1 = [
+            { w: 'apple', e: '🍎', c: 'eat' },
+            { w: 'banana', e: '🍌', c: 'eat' },
+            { w: 'milk', e: '🥛', c: 'drink' },
+            { w: 'coffee', e: '☕', c: 'drink' },
+            { w: 'cola', e: '🥤', c: 'drink' },
+            { w: 'juice', e: '🧃', c: 'drink' },
+            { w: 'chocolate', e: '🍫', c: 'eat' },
+            { w: 'kiwi', e: '🥝', c: 'eat' },
+            { w: 'rice', e: '🍚', c: 'eat' },
+            { w: 't-shirt', e: '👕', c: 'dont_eat' },
+            { w: 'shorts', e: '🩳', c: 'dont_eat' },
+            { w: 'chair', e: '🪑', c: 'dont_eat' },
+            { w: 'table', e: '🪵', c: 'dont_eat' },
+            { w: 'sofa', e: '🛋️', c: 'dont_eat' }
+        ];
+
+        var S2 = [
+            { g: [{ color: '#FFD700' }], t: 'The ghost ___ yellow.', o: ['is', 'are', 'am'], a: 0 },
+            { g: [{ color: '#E74C3C' }, { color: '#4A90E2' }], t: 'The ghosts ___ not blue.', o: ['is', 'are', 'am'], a: 1 },
+            { g: [{ color: '#52B788' }], t: 'What colour ___ the ghost?', o: ['is', 'are', 'does'], a: 0 },
+            { g: [{ color: '#E8941F' }, { color: '#A64D79' }], t: 'What colour ___ the ghosts?', o: ['is', 'are', 'do'], a: 1 },
+            { g: [{ color: '#8B6F47' }], t: 'The ghost ___ brown.', o: ['is', 'are', 'am'], a: 0 },
+            { g: [{ color: '#FFFFFF' }, { color: '#3A3228' }], t: 'The ghosts ___ white and black.', o: ['is', 'are', 'am'], a: 1 },
+            { g: [{ color: '#FFC0CB' }], t: 'The ghost is ___.', o: ['white', 'grey', 'pink'], a: 2 },
+            { g: [{ color: '#808080' }], t: 'The ghost is ___.', o: ['red', 'grey', 'blue'], a: 1 },
+            { g: [{ color: '#FFFFFF' }], t: 'The ghost is ___.', o: ['black', 'white', 'green'], a: 1 },
+            { g: [{ color: '#4A90E2' }, { color: '#4A90E2' }], t: 'The ghosts are ___.', o: ['yellow', 'blue', 'orange'], a: 1 }
+        ];
+
+        var S3 = [
+            { e: '🍎', w: 'apple' },
+            { e: '🍓', w: 'strawberry' },
+            { e: '🍇', w: 'grapes' },
+            { e: '🍒', w: 'cherry' },
+            { e: '🍌', w: 'banana' }
+        ];
+
+        // ── Helpers ─────────────────────────────
+        function shuffle(a) {
+            var b = [].slice.call(a);
+            for (var i = b.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1));
+                var t = b[i];
+                b[i] = b[j];
+                b[j] = t;
+            }
+            return b;
+        }
+        function $(sel) {
+            return document.querySelector(sel);
+        }
+        function $$(sel) {
+            return document.querySelectorAll(sel);
+        }
+        function updateProgress() {
+            var total = 14 + 10 + 5;
+            var filled = GS.s1ok + GS.s2ok + GS.s3ok;
+            $('.progress-fill').style.width = (filled / total * 100) + '%';
+        }
+        function goStage(n) {
+            $$('.stage').forEach(function(s) {
+                s.classList.remove('active');
+            });
+            $('[data-stage="' + n + '"]').classList.add('active');
+        }
+
+        // ── Stage 1 ─────────────────────────────
+        function initS1() {
+            var shuffled = shuffle(S1);
+            var grid = $('#itemsGrid');
+            grid.innerHTML = '';
+
+            shuffled.forEach(function(item, idx) {
+                var div = document.createElement('div');
+                div.className = 'item';
+                div.dataset.idx = idx;
+                div.dataset.cat = item.c;
+                div.innerHTML = '<div class="item-emoji">' + item.e + '</div><div class="item-text">' + item.w + '</div>';
+
+                div.addEventListener('click', function() {
+                    selectItem(this);
+                });
+
+                div.addEventListener('mousedown', function(e) {
+                    startDrag(e, this);
+                });
+
+                grid.appendChild(div);
+            });
+
+            var bc = $('#basketsContainer');
+            bc.innerHTML = '';
+            var defs = [
+                { l: 'Eat', e: '🍽️', c: 'eat' },
+                { l: 'Drink', e: '🥤', c: 'drink' },
+                { l: "Don't Eat", e: '🚫', c: 'dont_eat' }
+            ];
+            defs.forEach(function(d) {
+                var b = document.createElement('div');
+                b.className = 'basket';
+                b.dataset.cat = d.c;
+                b.innerHTML = '<div class="basket-emoji">' + d.e + '</div><div class="basket-label">' + d.l + '</div>';
+
+                b.addEventListener('click', function() {
+                    placeInBasket(this);
+                });
+
+                b.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    this.classList.add('highlight');
+                });
+                b.addEventListener('dragleave', function() {
+                    this.classList.remove('highlight');
+                });
+                b.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('highlight');
+                    if (GS._dragEl) doPlace(GS._dragEl, this);
+                });
+
+                bc.appendChild(b);
+            });
+
+            $('#nextBtn1').classList.add('hidden');
+            GS.selectedIdx = null;
+        }
+
+        function selectItem(el) {
+            $$('.item.selected').forEach(function(i) {
+                i.classList.remove('selected');
+            });
+            if (el.classList.contains('placed')) return;
+
+            el.classList.add('selected');
+            GS.selectedIdx = el.dataset.idx;
+
+            $$('.basket').forEach(function(b) {
+                b.classList.add('highlight');
+            });
+            setTimeout(function() {
+                $$('.basket.highlight').forEach(function(b) {
+                    b.classList.remove('highlight');
+                });
+            }, 600);
+        }
+
+        function placeInBasket(basket) {
+            if (GS.selectedIdx === null) return;
+            var itemEl = $('[data-idx="' + GS.selectedIdx + '"]');
+            if (!itemEl || itemEl.classList.contains('placed')) return;
+            doPlace(itemEl, basket);
+        }
+
+        function doPlace(itemEl, basket) {
+            if (itemEl.dataset.cat === basket.dataset.cat) {
+                itemEl.classList.remove('selected');
+                itemEl.classList.add('placed');
+                GS.selectedIdx = null;
+                GS.s1ok++;
+                updateProgress();
+
+                basket.classList.add('success');
+                setTimeout(function() {
+                    basket.classList.remove('success');
+                }, 500);
+
+                if (GS.s1ok === 14) {
+                    $('#nextBtn1').classList.remove('hidden');
+                }
+            } else {
+                basket.classList.add('error');
+                itemEl.classList.add('shake');
+                setTimeout(function() {
+                    basket.classList.remove('error');
+                    itemEl.classList.remove('shake');
+                }, 400);
+            }
+        }
+
+        // ── Mouse drag support ──────────────────
+        var dragData = null;
+
+        function startDrag(e, el) {
+            if (el.classList.contains('placed')) return;
+            e.preventDefault();
+            dragData = el;
+            el.classList.add('selected');
+            GS.selectedIdx = el.dataset.idx;
+
+            document.addEventListener('mousemove', onDragMove);
+            document.addEventListener('mouseup', onDragUp);
+        }
+
+        function onDragMove(e) {
+            // Keep selection active
+        }
+
+        function onDragUp(e) {
+            document.removeEventListener('mousemove', onDragMove);
+            document.removeEventListener('mouseup', onDragUp);
+
+            if (!dragData) return;
+
+            var el = document.elementFromPoint(e.clientX, e.clientY);
+            if (el) {
+                var basket = el.closest('.basket');
+                if (basket) {
+                    doPlace(dragData, basket);
+                }
+            }
+
+            dragData = null;
+        }
+
+        // ── Stage 2 ─────────────────────────────
+        function initS2() {
+            GS.curQ = 0;
+            renderQ();
+        }
+
+        function mkGhost(color) {
+            var g = document.createElement('div');
+            g.className = 'ghost';
+            g.style.backgroundColor = color;
+            g.style.borderColor = color;
+            var m = document.createElement('div');
+            m.className = 'ghost-mouth';
+            g.appendChild(m);
+            return g;
+        }
+
+        function renderQ() {
+            var q = S2[GS.curQ];
+            $('#questionNum').textContent = GS.curQ + 1;
+
+            var gd = $('#ghostDisplay');
+            gd.innerHTML = '';
+            q.g.forEach(function(g) {
+                gd.appendChild(mkGhost(g.color));
+            });
+
+            $('#questionText').textContent = q.t;
+
+            var oc = $('#answerOptions');
+            oc.innerHTML = '';
+            q.o.forEach(function(opt, i) {
+                var btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt;
+                btn.addEventListener('click', function() {
+                    chkAns(i, q.a, btn);
+                });
+                oc.appendChild(btn);
+            });
+
+            $('#nextBtn2').classList.add('hidden');
+        }
+
+        function chkAns(sel, ans, btn) {
+            var opts = $$('#answerOptions .option-btn');
+            opts.forEach(function(o) {
+                o.disabled = true;
+            });
+
+            if (sel === ans) {
+                btn.classList.add('correct');
+                GS.s2ok++;
+                updateProgress();
+                setTimeout(function() {
+                    if (GS.curQ < S2.length - 1) {
+                        GS.curQ++;
+                        renderQ();
+                    } else {
+                        $('#nextBtn2').classList.remove('hidden');
+                    }
+                }, 700);
+            } else {
+                btn.classList.add('incorrect');
+                opts[ans].classList.add('correct');
+                setTimeout(function() {
+                    if (GS.curQ < S2.length - 1) {
+                        GS.curQ++;
+                        renderQ();
+                    } else {
+                        $('#nextBtn2').classList.remove('hidden');
+                    }
+                }, 1000);
+            }
+        }
+
+        // ── Stage 3 ─────────────────────────────
+        function initS3() {
+            var container = $('#typingItems');
+            container.innerHTML = '';
+
+            S3.forEach(function(fruit, idx) {
+                var div = document.createElement('div');
+                div.className = 'typing-item';
+                div.innerHTML =
+                    '<div class="typing-image">' + fruit.e + '</div>' +
+                    '<div class="typing-input-wrapper">' +
+                    '<input type="text" class="typing-input" id="ti-' + idx + '" placeholder="Type word..." autocomplete="off"/>' +
+                    '<button class="check-btn" data-idx="' + idx + '">Check</button>' +
+                    '</div>' +
+                    '<div class="typing-status" id="ts-' + idx + '"></div>';
+                container.appendChild(div);
+
+                var inp = div.querySelector('#ti-' + idx);
+                var btn = div.querySelector('.check-btn');
+
+                btn.addEventListener('click', function() {
+                    chkTyping(idx, fruit.w);
+                });
+                inp.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') chkTyping(idx, fruit.w);
+                });
+            });
+        }
+
+        function chkTyping(idx, correct) {
+            var inp = $('#ti-' + idx);
+            var status = $('#ts-' + idx);
+            var ua = inp.value.trim().toLowerCase();
+
+            if (ua === correct) {
+                inp.classList.remove('incorrect');
+                inp.classList.add('correct');
+                status.classList.remove('incorrect');
+                status.classList.add('correct');
+                status.textContent = '✓ Correct!';
+                if (!GS.typingDone[idx]) {
+                    GS.s3ok++;
+                    updateProgress();
+                }
+                GS.typingDone[idx] = true;
+                inp.disabled = true;
+            } else {
+                inp.classList.remove('correct');
+                inp.classList.add('incorrect');
+                status.classList.remove('correct');
+                status.classList.add('incorrect');
+                status.textContent = '✗ Try again';
+                inp.value = '';
+                inp.focus();
+            }
+        }
+
+        // ── Final ───────────────────────────────
+        function showFinal() {
+            var tot = GS.s1ok + GS.s2ok + GS.s3ok;
+            $('#finalScore').textContent = tot + '/29';
+
+            var stars = '', msg = '';
+            if (tot >= 25) {
+                stars = '⭐⭐⭐';
+                msg = 'Отлично! Ты суперзвезда! 🌟';
+            } else if (tot >= 20) {
+                stars = '⭐⭐';
+                msg = 'Хорошо! Продолжай учиться! 👏';
+            } else if (tot >= 15) {
+                stars = '⭐';
+                msg = 'Неплохо! Попробуй ещё раз! 💪';
+            } else {
+                msg = 'Приложи больше усилий! 😊';
+            }
+
+            $('#finalStars').textContent = stars;
+            $('#finalMessage').textContent = msg;
+            goStage('final');
+        }
+
+        function restart() {
+            GS = {
+                s1ok: 0,
+                s2ok: 0,
+                s3ok: 0,
+                selectedIdx: null,
+                curQ: 0,
+                typingDone: {}
+            };
+            updateProgress();
+            initS1();
+            goStage(1);
+        }
+
+        // ── Events ──────────────────────────────
+        $('#nextBtn1').addEventListener('click', function() {
+            initS2();
+            goStage(2);
+        });
+        $('#nextBtn2').addEventListener('click', function() {
+            initS3();
+            goStage(3);
+        });
+        $('#nextBtn3').addEventListener('click', function() {
+            showFinal();
+        });
+        $('#restartBtn').addEventListener('click', restart);
+
+        // ── Init ────────────────────────────────
+        initS1();
+        goStage(1);
+        updateProgress();
+    })();
+    </script>
+<script>/* deck-guard: ровно один слайд виден; чиним CSS-конфликт show/hide */(function(){function g(){try{var s=document.querySelectorAll('.slide');if(s.length<2)return;var v=[].filter.call(s,function(e){return getComputedStyle(e).display!=='none'});if(v.length<2)return;if(s[1].offsetTop>s[0].offsetTop+4){var st=document.createElement('style');st.textContent='.slide:not(.active){display:none!important}';document.head.appendChild(st);if(!document.querySelector('.slide.active'))s[0].classList.add('active');}}catch(e){}}if(document.readyState==='loading')addEventListener('DOMContentLoaded',g);else g();})();</script></body>
+</html>
