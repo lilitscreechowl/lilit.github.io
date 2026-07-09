@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Unit 19 — Vegetables</title>
+  <style>
+    :root {
+      --accent: #b45309;
+      --success: #059669;
+      --error: #dc2626;
+      --bg-primary: #faf5f0;
+      --text-primary: #2d2520;
+      --text-secondary: #75706a;
+      --border: #e5ddd6;
+      --card-bg: #fffbf8;
+      --radius: 12px;
+      --shadow-md: 0 4px 12px rgba(45, 37, 32, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    html, body {
+      margin: 0;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      font-size: 16px;
+    }
+
+    header {
+      text-align: center;
+      padding: max(1rem, env(safe-area-inset-top)) 1rem 1rem max(env(safe-area-inset-left), 1rem);
+    }
+
+    header h1 {
+      font-size: 2rem;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    header p {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      margin: 0;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+      padding: 0 1rem max(1rem, env(safe-area-inset-bottom)) 1rem;
+    }
+
+    section {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 2rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    section h2 {
+      font-size: 1.4rem;
+      color: var(--text-primary);
+      margin-bottom: 1.5rem;
+      font-weight: 700;
+    }
+
+    section > p {
+      color: var(--text-secondary);
+      margin-bottom: 1.5rem;
+      line-height: 1.6;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .shake {
+      animation: shake 0.4s ease;
+      border-color: var(--error) !important;
+    }
+
+    .success {
+      animation: popIn 0.3s ease;
+      border-color: var(--success) !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* EXERCISE 1 */
+    .cards-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      justify-content: center;
+      margin-bottom: 2rem;
+    }
+
+    .food-card {
+      cursor: pointer;
+      padding: 0.7rem 1.1rem;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #faf7f4;
+      font-weight: 600;
+      font-size: 0.95rem;
+      user-select: none;
+      touch-action: manipulation;
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+      min-height: 44px;
+      color: var(--text-primary);
+    }
+
+    .food-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+
+    .food-card.selected {
+      border-color: var(--accent);
+      background: #fef3e2;
+      box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.15);
+    }
+
+    .food-card.dragging {
+      opacity: 0.6;
+    }
+
+    .baskets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .basket {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 1.2rem;
+      min-height: 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 0.8rem;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+      background: #fafaf8;
+      touch-action: manipulation;
+    }
+
+    .basket:hover {
+      background: #f5f1ed;
+    }
+
+    .basket.drag-over {
+      border-style: solid;
+      border-color: var(--accent);
+      background: #fef3e2;
+    }
+
+    .basket-title {
+      font-weight: 700;
+      color: var(--text-primary);
+      font-size: 1rem;
+    }
+
+    .basket-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+      flex: 1;
+      align-content: flex-start;
+    }
+
+    .placed-item {
+      display: inline-block;
+      padding: 0.4rem 0.8rem;
+      background: #d1fae5;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #065f46;
+    }
+
+    .ex1-footer {
+      margin-top: 1.5rem;
+      text-align: center;
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 1rem;
+    }
+
+    .hidden-msg {
+      display: none;
+      text-align: center;
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #f0fdf4;
+      border-radius: var(--radius);
+      color: #065f46;
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+
+    /* EXERCISE 2 — DICTIONARY */
+    .dict-section {
+      margin-bottom: 2rem;
+      padding: 1.2rem;
+      background: #fefdfb;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .dict-title {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 1rem;
+      font-weight: 700;
+    }
+
+    .dict-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 1rem;
+    }
+
+    .dict-card {
+      background: white;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .dict-emoji {
+      font-size: 2.5rem;
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    .dict-word {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* EXERCISE 2 — TYPING */
+    .typing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 1.2rem;
+      margin-bottom: 2rem;
+    }
+
+    .typing-card {
+      background: white;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem;
+      text-align: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .typing-card.correct {
+      border-color: var(--success);
+      background: #f0fdf4;
+    }
+
+    .typing-card.wrong {
+      border-color: var(--error);
+      background: #fef2f2;
+    }
+
+    .typing-card-hint {
+      font-size: 1.05rem;
+      color: var(--text-primary);
+      margin-bottom: 0.6rem;
+      font-weight: 600;
+    }
+
+    .typing-card-input {
+      width: 100%;
+      padding: 0.5rem 0.7rem;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      background: #fafaf8;
+      color: var(--text-primary);
+      text-align: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+      touch-action: manipulation;
+      min-height: 44px;
+    }
+
+    .typing-card-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.1);
+      background: white;
+    }
+
+    .typing-card-input.correct {
+      border-color: var(--success);
+      background: #f0fdf4;
+    }
+
+    .typing-card-input.wrong {
+      border-color: var(--error);
+      background: #fef2f2;
+    }
+
+    .typing-card-feedback {
+      margin-top: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      min-height: 1.3em;
+    }
+
+    .typing-card-feedback.correct {
+      color: var(--success);
+    }
+
+    .typing-card-feedback.wrong {
+      color: var(--error);
+    }
+
+    /* EXERCISE 3 */
+    .sentence-row {
+      margin-bottom: 1.5rem;
+      padding-bottom: 1.2rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sentence-row:last-child {
+      border-bottom: none;
+    }
+
+    .en-sent {
+      font-size: 1rem;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+      line-height: 1.7;
+      word-spacing: 0.1em;
+    }
+
+    .ru-trans {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      font-style: italic;
+      margin: 0;
+    }
+
+    select.blank-select {
+      padding: 0.5rem 0.7rem;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      font-size: 0.95rem;
+      font-weight: 500;
+      margin: 0 0.3rem;
+      cursor: pointer;
+      background: white;
+      color: var(--text-primary);
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+      touch-action: manipulation;
+      min-height: 44px;
+    }
+
+    select.blank-select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.1);
+    }
+
+    select.correct {
+      border-color: var(--success);
+      background: #f0fdf4;
+      color: var(--text-primary);
+    }
+
+    select.wrong {
+      border-color: var(--error);
+      background: #fef2f2;
+      color: var(--text-primary);
+    }
+
+    /* EXERCISE 4 */
+    .words-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .word-btn {
+      padding: 1rem 0.8rem;
+      background: #fafaf8;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      transition: all 0.2s ease;
+      touch-action: manipulation;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .word-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #fef3e2;
+      transform: translateY(-2px);
+    }
+
+    .word-btn.found {
+      border-color: var(--success);
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .word-btn.missed {
+      border-color: var(--error);
+      background: #fee2e2;
+      color: #7f1d1d;
+    }
+
+    .word-btn:disabled {
+      cursor: default;
+    }
+
+    .ex4-stats {
+      text-align: center;
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 1rem;
+    }
+
+    /* BUTTONS */
+    .controls {
+      display: flex;
+      gap: 1rem;
+      margin-top: 2rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 0.8rem 1.5rem;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+      touch-action: manipulation;
+      min-height: 44px;
+      min-width: 44px;
+      color: white;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-check {
+      background: var(--success);
+    }
+
+    .btn-check:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    .btn-clear {
+      background: #8b7355;
+    }
+
+    .btn-clear:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    /* RESULT MESSAGES */
+    .result-msg {
+      text-align: center;
+      margin-top: 1rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      min-height: 1.5em;
+      color: var(--text-primary);
+    }
+
+    .result-msg .correct-count {
+      color: var(--success);
+    }
+
+    .result-msg .wrong-count {
+      color: var(--error);
+    }
+
+    @media (max-width: 640px) {
+      header h1 {
+        font-size: 1.5rem;
+        margin-bottom: 0.3rem;
+      }
+
+      header p {
+        font-size: 0.95rem;
+      }
+
+      section {
+        padding: 1.5rem;
+      }
+
+      section h2 {
+        font-size: 1.1rem;
+      }
+
+      .baskets {
+        grid-template-columns: 1fr;
+        gap: 1.2rem;
+      }
+
+      .basket {
+        min-height: 120px;
+      }
+
+      .controls {
+        gap: 0.8rem;
+      }
+
+      button {
+        padding: 0.7rem 1.2rem;
+        font-size: 0.95rem;
+      }
+
+      .words-grid {
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        gap: 0.8rem;
+      }
+
+      .typing-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 1rem;
+      }
+
+      .dict-grid {
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      }
+
+      main {
+        gap: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Unit 19 — Vegetables 🥦🍅</h1>
+    <p>Практика лексики и произношения</p>
+  </header>
+
+  <main>
+    <!-- EXERCISE 1 -->
+    <section id="ex1">
+      <h2>1️⃣ Fruits or vegetables?</h2>
+      <div class="cards-container" id="ex1-cards"></div>
+      <div class="baskets">
+        <div class="basket" data-type="veg" draggable="false">
+          <span class="basket-title">🥕 Vegetables</span>
+          <div class="basket-items"></div>
+        </div>
+        <div class="basket" data-type="fruit" draggable="false">
+          <span class="basket-title">🍎 Fruits</span>
+          <div class="basket-items"></div>
+        </div>
+      </div>
+      <div class="ex1-footer" id="ex1-counter">Placed: 0 / 12</div>
+      <div class="hidden-msg" id="ex1-success">🎉 Excellent! All items are in the right baskets!</div>
+    </section>
+
+    <!-- EXERCISE 2 -->
+    <section id="ex2">
+      <h2>2️⃣ Practice typing in English</h2>
+      <div class="dict-section">
+        <div class="dict-title">📖 Dictionary — use these words</div>
+        <div class="dict-grid" id="ex2-dict"></div>
+      </div>
+      <div class="typing-grid" id="ex2-container"></div>
+      <div class="controls">
+        <button class="btn-check" id="ex2-check-btn">✓ Check</button>
+        <button class="btn-clear" id="ex2-clear-btn">↻ Clear</button>
+      </div>
+      <div id="ex2-result" class="result-msg"></div>
+    </section>
+
+    <!-- EXERCISE 3 -->
+    <section id="ex3">
+      <h2>3️⃣ Fill in the blanks</h2>
+      <div id="ex3-container"></div>
+      <div class="controls">
+        <button class="btn-check" id="ex3-check-btn">✓ Check</button>
+        <button class="btn-clear" id="ex3-clear-btn">↻ Clear</button>
+      </div>
+      <div id="ex3-result" class="result-msg"></div>
+    </section>
+
+    <!-- EXERCISE 4 -->
+    <section id="ex4">
+      <h2>4️⃣ Найди слова со звуком [iː] в сочетании ea</h2>
+      <p>Нажми на те слова, где буквы ea читаются как длинное [и:]</p>
+      <div class="words-grid" id="ex4-grid"></div>
+      <div class="ex4-stats" id="ex4-counter">Found: 0 / 6</div>
+    </section>
+  </main>
+
+  <script>
+    const synth = window.speechSynthesis;
+
+    function speak(text, rate = 0.9) {
+      return new Promise(resolve => {
+        if (!synth) {
+          resolve();
+          return;
+        }
+        synth.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = Math.max(0.5, Math.min(1.2, rate));
+        u.onend = resolve;
+        u.onerror = resolve;
+        synth.speak(u);
+      });
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // ===================== EXERCISE 1 =====================
+    const items1 = [
+      { name: 'tomato', emoji: '🍅', type: 'veg' },
+      { name: 'cucumber', emoji: '🥒', type: 'veg' },
+      { name: 'carrot', emoji: '🥕', type: 'veg' },
+      { name: 'corn', emoji: '🌽', type: 'veg' },
+      { name: 'onion', emoji: '🧅', type: 'veg' },
+      { name: 'potato', emoji: '🥔', type: 'veg' },
+      { name: 'broccoli', emoji: '🥦', type: 'veg' },
+      { name: 'apple', emoji: '🍎', type: 'fruit' },
+      { name: 'banana', emoji: '🍌', type: 'fruit' },
+      { name: 'orange', emoji: '🍊', type: 'fruit' },
+      { name: 'grapes', emoji: '🍇', type: 'fruit' },
+      { name: 'strawberry', emoji: '🍓', type: 'fruit' }
+    ];
+
+    let ex1Placed = 0;
+    let selectedCard = null;
+    let draggedCard = null;
+
+    function renderEx1() {
+      const container = document.getElementById('ex1-cards');
+      container.innerHTML = '';
+      const shuffled = shuffleArray(items1);
+
+      shuffled.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'food-card';
+        card.draggable = true;
+        card.dataset.name = item.name;
+        card.dataset.type = item.type;
+        card.textContent = `${item.emoji} ${item.name}`;
+
+        card.addEventListener('click', () => handleCardClick(card));
+        card.addEventListener('dragstart', e => {
+          draggedCard = card;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          draggedCard = null;
+        });
+
+        container.appendChild(card);
+      });
+
+      document.querySelectorAll('.basket').forEach(basket => {
+        basket.addEventListener('click', e => {
+          if (selectedCard && !selectedCard.disabled) {
+            handleMove(selectedCard, basket);
+          }
+        });
+        basket.addEventListener('dragover', e => {
+          e.preventDefault();
+          basket.classList.add('drag-over');
+        });
+        basket.addEventListener('dragleave', () => {
+          basket.classList.remove('drag-over');
+        });
+        basket.addEventListener('drop', e => {
+          e.preventDefault();
+          basket.classList.remove('drag-over');
+          if (draggedCard && !draggedCard.disabled) {
+            handleMove(draggedCard, basket);
+          }
+        });
+      });
+    }
+
+    function handleCardClick(card) {
+      if (card.disabled) return;
+      if (selectedCard === card) {
+        card.classList.remove('selected');
+        selectedCard = null;
+      } else {
+        if (selectedCard) selectedCard.classList.remove('selected');
+        card.classList.add('selected');
+        selectedCard = card;
+        speak(card.dataset.name, 0.8);
+      }
+    }
+
+    function handleMove(card, basket) {
+      if (!card) return;
+      if (card.dataset.type === basket.dataset.type) {
+        card.classList.remove('shake');
+        card.classList.add('success');
+        card.style.opacity = '0';
+        card.disabled = true;
+
+        const badge = document.createElement('span');
+        badge.className = 'placed-item';
+        badge.textContent = `${card.textContent} ✓`;
+        basket.querySelector('.basket-items').appendChild(badge);
+
+        speak(`Correct! ${card.dataset.name}`, 0.9);
+        ex1Placed++;
+        updateEx1Counter();
+
+        selectedCard = null;
+        document.getElementById('ex1-cards').removeChild(card);
+
+        if (ex1Placed === 12) {
+          document.getElementById('ex1-success').style.display = 'block';
+          speak("Excellent! Great job!", 0.9);
+        }
+      } else {
+        card.classList.add('shake');
+        speak("Try again!", 0.9);
+        setTimeout(() => card.classList.remove('shake'), 400);
+      }
+    }
+
+    function updateEx1Counter() {
+      document.getElementById('ex1-counter').textContent = `Placed: ${ex1Placed} / 12`;
+    }
+
+    // ===================== EXERCISE 2 =====================
+    const dictWords = [
+      { en: 'wash', emoji: '🚿' },
+      { en: 'mix', emoji: '🥗' },
+      { en: 'add', emoji: '➕' },
+      { en: 'cut', emoji: '🔪' },
+      { en: 'peel', emoji: '🍌' }
+    ];
+
+    const typingWords = [
+      { ru: 'Мыть', en: 'wash' },
+      { ru: 'Перемешать', en: 'mix' },
+      { ru: 'Добавить', en: 'add' },
+      { ru: 'Разрезать', en: 'cut' },
+      { ru: 'Чистить', en: 'peel' }
+    ];
+
+    function renderEx2Dict() {
+      const container = document.getElementById('ex2-dict');
+      container.innerHTML = '';
+      dictWords.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'dict-card';
+        card.innerHTML = `
+          <span class="dict-emoji">${item.emoji}</span>
+          <span class="dict-word">${item.en}</span>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderEx2Typing() {
+      const container = document.getElementById('ex2-container');
+      container.innerHTML = '';
+
+      typingWords.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'typing-card';
+        row.id = `typing-card-${idx}`;
+
+        row.innerHTML = `
+          <div class="typing-card-hint">${item.ru}</div>
+          <input type="text" class="typing-card-input" data-idx="${idx}" placeholder="..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <div class="typing-card-feedback" id="feedback-${idx}"></div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function checkEx2() {
+      const inputs = document.querySelectorAll('#ex2-container .typing-card-input');
+      let anyFilled = false;
+
+      inputs.forEach(input => {
+        if (input.value.trim() !== '') anyFilled = true;
+      });
+
+      if (!anyFilled) return;
+
+      let correctCount = 0;
+      let wrongCount = 0;
+
+      inputs.forEach(input => {
+        const idx = parseInt(input.dataset.idx);
+        const expected = typingWords[idx].en.toLowerCase();
+        const answer = input.value.trim().toLowerCase();
+        const feedback = document.getElementById(`feedback-${idx}`);
+        const card = document.getElementById(`typing-card-${idx}`);
+
+        input.classList.remove('correct', 'wrong');
+        feedback.classList.remove('correct', 'wrong');
+        feedback.textContent = '';
+        card.classList.remove('correct', 'wrong');
+
+        if (answer === expected) {
+          input.classList.add('correct');
+          feedback.classList.add('correct');
+          feedback.textContent = '✓ Правильно!';
+          card.classList.add('correct');
+          correctCount++;
+        } else {
+          input.classList.add('wrong');
+          feedback.classList.add('wrong');
+          feedback.textContent = `✗ Правильный ответ: ${typingWords[idx].en}`;
+          card.classList.add('wrong');
+          wrongCount++;
+        }
+      });
+
+      const resultEl = document.getElementById('ex2-result');
+      resultEl.innerHTML = `<span class="correct-count">Правильно: ${correctCount}</span> / ${typingWords.length} &nbsp;|&nbsp; <span class="wrong-count">Неправильно: ${wrongCount}</span>`;
+    }
+
+    function clearEx2() {
+      document.querySelectorAll('#ex2-container .typing-card-input').forEach(input => {
+        input.value = '';
+        input.classList.remove('correct', 'wrong');
+      });
+      document.querySelectorAll('#ex2-container .typing-card-feedback').forEach(fb => {
+        fb.textContent = '';
+        fb.classList.remove('correct', 'wrong');
+      });
+      document.querySelectorAll('#ex2-container .typing-card').forEach(card => {
+        card.classList.remove('correct', 'wrong');
+      });
+      document.getElementById('ex2-result').textContent = '';
+    }
+
+    // ===================== EXERCISE 3 =====================
+    const sentences3 = [
+      { ru: 'Помой овощи.', ans: 'Wash', parts: ['______', 'the vegetables.'] },
+      { ru: 'Разрежь помидор.', ans: 'Cut', parts: ['______', 'the tomato.'] },
+      { ru: 'Добавь кукурузу.', ans: 'Add', parts: ['______', 'the corn.'] },
+      { ru: 'Перемешай салат.', ans: 'Mix', parts: ['______', 'the salad.'] },
+      { ru: 'Разрежь лук и добавь огурец.', ans: ['Cut', 'Add'], parts: ['______', 'the onion and', '______', 'the cucumber.'] },
+      { ru: 'Ещё раз перемешай салат.', ans: 'Mix', parts: ['______', 'the salad again.'] }
+    ];
+    const opts = ['-', 'Wash', 'Cut', 'Add', 'Mix'];
+
+    function renderEx3() {
+      const container = document.getElementById('ex3-container');
+      container.innerHTML = '';
+
+      sentences3.forEach((s, idx) => {
+        const row = document.createElement('div');
+        row.className = 'sentence-row';
+
+        let htmlEng = '';
+        let blankIdx = 0;
+        s.parts.forEach(part => {
+          if (part.includes('______')) {
+            htmlEng += `<select class="blank-select" data-idx="${idx}" data-blank="${blankIdx}">${opts.map(o => `<option value="${o}">${o}</option>`).join('')}</select>`;
+            blankIdx++;
+          } else {
+            htmlEng += part + ' ';
+          }
+        });
+
+        row.innerHTML = `
+          <div class="en-sent">${htmlEng}</div>
+          <div class="ru-trans">${s.ru}</div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function checkEx3() {
+      const selects = document.querySelectorAll('#ex3-container .blank-select');
+      let anyFilled = false;
+
+      selects.forEach(sel => {
+        if (sel.value.trim() !== '') anyFilled = true;
+      });
+
+      if (!anyFilled) {
+        const resultEl = document.getElementById('ex3-result');
+        resultEl.innerHTML = '<span style="color: var(--text-secondary);">Выберите ответы в каждом пропуске</span>';
+        return;
+      }
+
+      let correctCount = 0;
+      let wrongCount = 0;
+
+      selects.forEach(sel => {
+        const idx = parseInt(sel.dataset.idx);
+        const bIdx = parseInt(sel.dataset.blank);
+        const expected = Array.isArray(sentences3[idx].ans) ? sentences3[idx].ans[bIdx] : sentences3[idx].ans;
+
+        sel.classList.remove('correct', 'wrong');
+        if (sel.value.trim().toLowerCase() === expected.toLowerCase()) {
+          sel.classList.add('correct');
+          correctCount++;
+        } else {
+          sel.classList.add('wrong');
+          wrongCount++;
+        }
+      });
+
+      const resultEl = document.getElementById('ex3-result');
+      resultEl.innerHTML = `<span class="correct-count">Правильно: ${correctCount}</span> / ${sentences3.length} &nbsp;|&nbsp; <span class="wrong-count">Неправильно: ${wrongCount}</span>`;
+    }
+
+    function clearEx3() {
+      document.querySelectorAll('#ex3-container .blank-select').forEach(s => {
+        s.value = '';
+        s.classList.remove('correct', 'wrong');
+      });
+      document.getElementById('ex3-result').textContent = '';
+    }
+
+    // ===================== EXERCISE 4 =====================
+    const words4 = [
+      { w: 'vegetable', ok: false },
+      { w: 'sea', ok: true },
+      { w: 'potato', ok: false },
+      { w: 'peach', ok: true },
+      { w: 'salad', ok: false },
+      { w: 'meat', ok: true },
+      { w: 'onion', ok: false },
+      { w: 'broccoli', ok: false },
+      { w: 'pea', ok: true },
+      { w: 'cucumber', ok: false },
+      { w: 'tea', ok: true },
+      { w: 'beach', ok: true },
+      { w: 'lemon', ok: false }
+    ];
+    let ex4Found = 0;
+
+    function renderEx4() {
+      const grid = document.getElementById('ex4-grid');
+      words4.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'word-btn';
+        btn.textContent = item.w;
+        btn.addEventListener('click', () => handleEx4(btn, item));
+        grid.appendChild(btn);
+      });
+    }
+
+    function handleEx4(btn, item) {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      speak(item.w, 0.8);
+
+      setTimeout(() => {
+        if (item.ok) {
+          btn.classList.add('found');
+          btn.textContent += ' ✓';
+          speak("Yes! ea says ee sound", 1.0);
+          ex4Found++;
+          updateEx4Counter();
+        } else {
+          btn.classList.add('missed');
+          btn.textContent += ' ✗';
+          btn.classList.add('shake');
+          speak("No ea here", 0.9);
+          setTimeout(() => btn.classList.remove('shake'), 400);
+        }
+      }, 800);
+    }
+
+    function updateEx4Counter() {
+      document.getElementById('ex4-counter').textContent = `Found: ${ex4Found} / 6`;
+    }
+
+    // Init
+    (function init() {
+      renderEx1();
+      renderEx2Dict();
+      renderEx2Typing();
+      renderEx3();
+      renderEx4();
+
+      document.getElementById('ex2-check-btn').addEventListener('click', checkEx2);
+      document.getElementById('ex2-clear-btn').addEventListener('click', clearEx2);
+      document.getElementById('ex3-check-btn').addEventListener('click', checkEx3);
+      document.getElementById('ex3-clear-btn').addEventListener('click', clearEx3);
+    })();
+  </script>
+<script>/* deck-guard: ровно один слайд виден; чиним CSS-конфликт show/hide */(function(){function g(){try{var s=document.querySelectorAll('.slide');if(s.length<2)return;var v=[].filter.call(s,function(e){return getComputedStyle(e).display!=='none'});if(v.length<2)return;if(s[1].offsetTop>s[0].offsetTop+4){var st=document.createElement('style');st.textContent='.slide:not(.active){display:none!important}';document.head.appendChild(st);if(!document.querySelector('.slide.active'))s[0].classList.add('active');}}catch(e){}}if(document.readyState==='loading')addEventListener('DOMContentLoaded',g);else g();})();</script></body>
+</html>
